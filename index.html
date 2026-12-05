@@ -548,4 +548,80 @@ function tutorial(){
  return{text:open.length?`✓ Tutorial complete! Now capture ${open[0].name} to win Level 1.`:'✓ Tutorial complete!',at:null};
 }
 
+// ---------- screens ----------
+function show(s){
+ state=s;
+ for(const k of ['menu','levels','help','brief','pause','won','lost'])$('scr-'+k).hidden=(k==='pause'?'paused':k)!==s;
+ const inGame=['playing','paused','brief','won','lost'].includes(s);
+ $('hud').hidden=$('dock').hidden=$('hint').hidden=!inGame;
+ $('app').classList.toggle('paused',s==='paused');
+ // game bars are inert behind an overlay
+ $('hud').inert=$('dock').inert=s!=='playing';
+ if(s==='levels')for(let i=0;i<LEVELS.length;i++){const b=store.get('ic-best'+i);$('best'+i).textContent=b?'Best score '+b:'Not yet won'}
+ if(s!=='playing'){if(s!=='paused'){$('toast').classList.remove('pop');$('toast').textContent=''}}
+ const scr=$('scr-'+(s==='paused'?'pause':s));
+ if(scr){const b=scr.querySelector('button:not([hidden])');b&&b.focus({preventScroll:true})}else document.activeElement?.blur();
+ resize();
+}
+function openLevel(i){
+ newGame(i);
+ $('briefTitle').textContent=`Level ${i+1}: ${LEVELS[i].name}`;
+ $('briefList').innerHTML=LEVELS[i].brief.map(t=>`<li>${t}</li>`).join('');
+ show('brief');
+}
+function act(name,el){
+ switch(name){
+  case 'start':openLevel(0);break;
+  case 'levels':show('levels');break;
+  case 'help':show('help');break;
+  case 'menu':G=null;show('menu');break;
+  case 'level':openLevel(+el.dataset.level);break;
+  case 'sail':show('playing');updateHud();break;
+  case 'pause':if(state==='playing')show('paused');break;
+  case 'resume':if(state==='paused'){show('playing');updateHud()}break;
+  case 'restart':newGame(levelIndex);show('playing');say('Level '+(levelIndex+1)+' restarted');updateHud();break;
+  case 'next':openLevel(levelIndex+1);break;
+  case 'mute':setMute(!muted);break;
+  case 'all':selectAll();break;
+  case 'undo':G.way.pop();buildFleet();break;
+  case 'clear':clearSel();break;
+  case 'ship':selectToggle(G.ships[+el.dataset.id-1]);break;
+ }
+ if(G)updateHud();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(!b)return;Snd.init();Snd.click();
+ act(b.dataset.act,b);
+ if(state==='playing')b.blur()});
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.repeat&&!e.key.startsWith('Arrow')){if(e.key!=='Tab')e.preventDefault();return}
+ const k=e.key.toLowerCase();
+ if(k==='m'){Snd.init();setMute(!muted);return}
+ if(state==='playing'){
+  if(/^[1-4]$/.test(k)){const s=G.ships[+k-1];if(s)selectToggle(s)}
+  else if(k==='a')selectAll();
+  else if(k==='backspace'){e.preventDefault();act('undo')}
+  else if(k==='escape')G.selected.size?clearSel():act('pause');
+  else if(k==='p')act('pause');
+  else if(k==='r')act('restart');
+  updateHud();return;
+ }
+ if(state==='paused'&&(k==='p'||k==='escape')){act('resume');return}
+ if(k==='r'&&['paused','won','lost'].includes(state)){act('restart');return}
+ if(k==='escape'&&['levels','help','brief'].includes(state)){act('menu');return}
+ if(k.startsWith('arrow')){
+  const scr=document.querySelector('.screen:not([hidden])');if(!scr)return;e.preventDefault();Snd.init();
+  const bs=[...scr.querySelectorAll('button:not([hidden])')],i=bs.indexOf(document.activeElement);
+  const d=(k==='arrowup'||k==='arrowleft')?-1:1;
+  bs[i<0?0:(i+d+bs.length)%bs.length].focus();Snd.click();
+ }
+});
+const toWorld=e=>{const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left-view.ox)/view.s,y=(e.clientY-r.top-view.oy)/view.s;return view.portrait?{x:y,y:x}:{x,y}};
+let pointerKind='mouse';
+canvas.addEventListener('pointerdown',e=>{pointerKind=e.pointerType;if(e.button!==0||!e.isPrimary)return;Snd.init();if(G){worldClick(toWorld(e),e.pointerType!=='mouse');updateHud()}});
+canvas.addEventListener('pointermove',e=>{hover=e.pointerType==='mouse'?toWorld(e):null});
+canvas.addEventListener('pointerleave',()=>hover=null);
+canvas.addEventListener('contextmenu',e=>{e.preventDefault();if(state==='playing'&&pointerKind==='mouse'){clearSel();updateHud()}});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){if(state==='playing')show('paused');Snd.ac?.suspend()}else Snd.ac?.resume()});
 </script></body></html>
