@@ -336,4 +336,47 @@ function dangerous(a,b){
   for(const w of whirl)if(Math.hypot(x-w.x,y-w.y)<w.r*.72)return true}
  return false;
 }
+
+// ---------- commands ----------
+const alive=()=>G.ships.filter(s=>s.alive);
+// during tutorial step 3 the ship is left alone until the capture finishes
+function tutLocked(){if(G.tut!==3)return false;Snd.bad();say('Wait for the capture to finish');return true}
+function selectToggle(s){if(!s.alive||tutLocked())return;G.selected.has(s.id)?G.selected.delete(s.id):G.selected.add(s.id);if(!G.selected.size)G.way=[];Snd.select();buildFleet()}
+function selectAll(){if(tutLocked())return;alive().forEach(s=>G.selected.add(s.id));Snd.select();buildFleet()}
+function clearSel(){G.selected.clear();G.way=[];buildFleet()}
+function sendTo(idx){
+ if(G.tut===2&&G.islands[idx].owned){Snd.bad();say('Choose an island with a grey flag');return}
+ let sent=0;
+ for(const s of alive().filter(s=>G.selected.has(s.id))){
+  if(s.island===idx&&!G.way.length)continue;
+  const r=planRoute(s,idx,G.way);
+  s.slot=r.slot;s.path=r.path;s.dest=idx;s.island=null;sent++;
+ }
+ if(sent){Snd.sail();G.started=true;G.selected.clear();G.way=[];
+  if(G.tut===2){G.tut=3;G.tutTarget=idx;say('✓ Island selected')}}else{Snd.bad();say('Those ships are already there')}
+ buildFleet();
+}
+function worldClick(p,touch){
+ if(state!=='playing'||G.over||tutLocked())return;
+ if(touch===undefined)touch=false;
+ const minR=(touch?26:20)/view.s;
+ // land always means "this island"; ships dock just off the beach
+ let idx=G.islands.findIndex(i=>dist(p,i)<i.r);
+ if(idx<0){
+  let ship=null,bd=Math.max(32,minR);
+  for(const s of alive()){const d=dist(p,s);if(d<bd){bd=d;ship=s}}
+  if(ship){selectToggle(ship);return}
+  idx=G.islands.findIndex(i=>dist(p,i)<Math.max(i.r+12,minR));
+ }
+ if(idx>=0){
+  if(G.selected.size)sendTo(idx);
+  else{const here=alive().filter(s=>s.island===idx);
+   if(here.length){here.forEach(s=>G.selected.add(s.id));Snd.select();buildFleet()}else{Snd.bad();say('Select a ship first')}}
+  return;
+ }
+ if(!G.selected.size){Snd.bad();say('Select a ship first');return}
+ if(G.tut===2){Snd.bad();say('Choose an island with a grey flag');return}
+ if(G.way.length>=4){Snd.bad();say('4 waypoints is the limit. Click an island.');return}
+ G.way.push({x:clampX(p.x),y:clampY(p.y)});Snd.waypoint();buildFleet();
+}
 </script></body></html>
