@@ -231,4 +231,15 @@ const LEVELS=[
    'Reefs, a whirlpool, two storms and two pirates guard these waters. Plot waypoints and react to warnings.',
    'Docked ships are safe. Docking at a gold island repairs a ship.']}
 ];
+
+// ---------- state ----------
+const $=id=>document.getElementById(id);
+const canvas=$('sea'),ctx=canvas.getContext('2d');
+let G=null,state='menu',levelIndex=0,clock=0,muted=false;
+let view={s:1,ox:0,oy:0,w:1,h:1,portrait:false,dpr:1};
+let hover=null;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function seeded(n){return()=>(n=(n*16807)%2147483647)/2147483647}
 </script></body></html>
