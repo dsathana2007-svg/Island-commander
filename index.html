@@ -494,4 +494,23 @@ function finish(){
  }
  updateHud();
 }
+
+// ---------- effects & HUD ----------
+function burst(x,y,c,n,sp){for(let k=0;k<n;k++){const a=rnd(0,7),v=rnd(sp*.3,sp);G.particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rnd(.6,1.4),max:1.4,c,size:rnd(2,5),grow:0})}}
+function float(x,y,text,c){G.floats.push({x,y,text,c,life:1.6})}
+function say(t){const e=$('toast');e.textContent=t;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}
+function buildFleet(){
+ if(!G)return;
+ const box=$('fleet');
+ while(box.children.length<G.ships.length){const b=document.createElement('button');b.className='chip';b.dataset.act='ship';b.dataset.id=box.children.length+1;box.appendChild(b)}
+ while(box.children.length>G.ships.length)box.lastChild.remove();
+ G.ships.forEach((s,k)=>{const b=box.children[k];
+  const where=!s.alive?'Sunk':s.warn?'⚠ '+s.warn+'!':s.island!==null?'At '+G.islands[s.island].name.split(' ')[0]:'Sailing';
+  const html=`<span>Ship ${s.id} <span aria-label="hull ${s.hull} of 3">${'●'.repeat(Math.max(0,s.hull))}${'○'.repeat(3-Math.max(0,s.hull))}</span></span><i>${where}</i>`;
+  if(b.dataset.html!==html){b.dataset.html=html;b.innerHTML=html}
+  b.classList.toggle('warn',!!s.warn&&s.alive);
+  b.disabled=!s.alive;b.classList.toggle('sel',G.selected.has(s.id));b.setAttribute('aria-pressed',G.selected.has(s.id))});
+ box.classList.toggle('four',G.ships.length>3);
+ $('bUndo').disabled=!G.way.length;$('bClear').disabled=!G.selected.size;
+}
 </script></body></html>
