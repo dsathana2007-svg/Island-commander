@@ -722,4 +722,35 @@ function drawIsland(i){
   if(i.progress>0)label(Math.round(i.progress*100)+'%',0,0,24,'#4a2b00','#ffc83d')}
  ctx.restore();
 }
+function drawShip(x,y,a,scale,pirate){
+ ctx.save();ctx.translate(x,y);
+ ctx.fillStyle='rgba(2,35,60,.28)';ctx.beginPath();ctx.ellipse(5,9,27*scale,12*scale,a,0,7);ctx.fill();
+ ctx.rotate(a);ctx.scale(scale,scale*(1+Math.sin(clock*2.4+x*.05)*.04));
+ const hull=()=>{ctx.beginPath();ctx.moveTo(31,0);ctx.quadraticCurveTo(14,-17,-22,-12);ctx.quadraticCurveTo(-27,0,-22,12);ctx.quadraticCurveTo(14,17,31,0)};
+ hull();ctx.fillStyle=pirate?'#2b2530':'#8a4b25';ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=pirate?'#e4484a':'#ffc83d';ctx.stroke();
+ ctx.save();ctx.scale(.74,.62);hull();ctx.fillStyle=pirate?'#4a424f':'#d99a58';ctx.fill();ctx.restore();
+ ctx.strokeStyle='#5a3218';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(38,0);ctx.stroke();
+ const puff=9+Math.sin(clock*3+y*.03)*1.6;
+ for(const [mx,s] of[[8,1],[-11,.82]]){
+  ctx.fillStyle=pirate?'#17141b':'#fffdf6';ctx.beginPath();ctx.moveTo(mx-2,-19*s);ctx.quadraticCurveTo(mx+puff*1.7*s,0,mx-2,19*s);ctx.quadraticCurveTo(mx+puff*.5,0,mx-2,-19*s);ctx.fill();
+  ctx.strokeStyle=pirate?'#e4484a':'#ff6b57';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(mx+puff*.5*s,-8*s);ctx.quadraticCurveTo(mx+puff*s,0,mx+puff*.5*s,8*s);ctx.stroke();
+  circle(mx-1,0,2.5,'#5a3218')}
+ ctx.restore();
+ if(pirate)label('☠',x,y-24*scale,20,'#fff','#2b2530');
+}
+// rocks and the whirlpool's shading never change, so paint them once per game
+function makeHazardArt(L){
+ const reefs=L.reefs.map((r,n)=>{const size=Math.ceil(r.r*2+24),c=document.createElement('canvas');c.width=c.height=size*2;
+  const g=c.getContext('2d'),rand=seeded(n*131+7);g.scale(2,2);g.translate(size/2,size/2);
+  g.fillStyle='rgba(94,224,181,.35)';g.beginPath();g.arc(0,0,r.r+9,0,7);g.fill();
+  for(let k=0;k<8;k++){const a=k*2.4+rand(),d=Math.sqrt(k/8)*r.r*.78,s=7+rand()*10,x=Math.cos(a)*d,y=Math.sin(a)*d;
+   g.fillStyle=k%3?'#586774':'#d9667a';g.beginPath();g.moveTo(x-s,y+s*.6);g.lineTo(x-s*.35,y-s*.75);g.lineTo(x+s*.25,y-s*.2);g.lineTo(x+s*.55,y-s*.65);g.lineTo(x+s,y+s*.6);g.fill();
+   g.fillStyle='rgba(255,255,255,.25)';g.beginPath();g.moveTo(x-s*.35,y-s*.75);g.lineTo(x-s*.1,y+s*.2);g.lineTo(x-s*.7,y+s*.2);g.fill()}
+  return{c,size}});
+ const whirl=L.whirl.map(w=>{const g=ctx.createRadialGradient(0,0,4,0,0,w.r);g.addColorStop(0,'rgba(3,28,62,.9)');g.addColorStop(.5,'rgba(10,70,120,.55)');g.addColorStop(1,'rgba(20,130,180,0)');return g});
+ return{reefs,whirl};
+}
+function track(h){const c=P(h.x,h.y);ctx.strokeStyle='rgba(255,255,255,.28)';ctx.lineWidth=2;ctx.setLineDash([4,10]);ctx.beginPath();
+ for(let k=0;k<=48;k++){const a=k/48*6.2832,q=P(h.x+Math.cos(a*2)*h.ax,h.y+Math.sin(a)*h.ay);k?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}ctx.stroke();ctx.setLineDash([])}
+const shipK=()=>Math.min(1.4,Math.max(1,.46/view.s));
 </script></body></html>
