@@ -181,4 +181,54 @@ tr.total td{border-top:2px solid var(--line);font:400 22px var(--display);color:
     <div class="row"><button class="primary" data-act="restart">Restart</button><button data-act="menu">Main Menu</button></div>
   </div></section>
 </div>
-</body></html>
+<script>
+'use strict';
+// ---------- level data (world is 1200 x 760; portrait screens transpose it) ----------
+const W=1200,H=760,SPEED=105,CAPTURE_TIME=2.2;
+const VIEW={x:40,y:30,w:1130,h:715};             // part of the world that must always be on screen
+const SEA={x0:42,y0:36,x1:1162,y1:738};          // ships and waypoints stay inside this
+const clampX=x=>Math.max(SEA.x0,Math.min(SEA.x1,x)),clampY=y=>Math.max(SEA.y0,Math.min(SEA.y1,y));
+const TAP=matchMedia('(pointer:coarse)').matches?'Tap':'Click';
+const LEVELS=[
+ {name:'Coral Cove',time:120,ships:2,
+  islands:[
+   {name:'Home Port',x:210,y:520,r:82,home:true},
+   {name:'Palm Cay',x:560,y:205,r:74},
+   {name:'Turtle Isle',x:975,y:500,r:78}],
+  reefs:[],whirl:[],storms:[],pirates:[],
+  brief:['This is your training voyage. Follow the steps in the banner and the gold arrow.',
+   'Capture <b>Palm Cay</b> and <b>Turtle Isle</b> with a fleet of 2 ships.',
+   'You have 2 minutes. The clock starts when your first ship sails.']},
+ {name:'Stormreach',time:100,ships:2,
+  islands:[
+   {name:'Home Port',x:135,y:620,r:76,home:true},
+   {name:'Shipwright Quay',x:300,y:150,r:68,bonusShip:true,note:'+1 ship'},
+   {name:'Mango Atoll',x:610,y:545,r:68},
+   {name:'Lantern Rock',x:1070,y:630,r:64},
+   {name:'Skull Fort',x:1040,y:150,r:80,need:2,fort:true}],
+  reefs:[{x:335,y:590,r:42},{x:375,y:515,r:32},{x:640,y:140,r:52},{x:690,y:225,r:34},{x:850,y:640,r:44},{x:200,y:385,r:30}],
+  whirl:[{x:830,y:365,r:105}],
+  storms:[{x:480,y:340,ax:35,ay:225,period:24,phase:0,r:88}],
+  pirates:[{x:965,y:445,ax:185,ay:55,period:17,phase:1.6}],
+  brief:['Capture all <b>4 islands</b> in 100 seconds. You start with only 2 ships.',
+   '<b>Shipwright Quay</b> builds you a third ship. <b>Skull Fort</b> falls only to 2 ships together.',
+   'Reefs, the whirlpool, the storm and the pirate damage ships at sea. Plot waypoints around them, and change course when warned.',
+   'Docked ships are safe. Docking at a gold island repairs a ship.']},
+ {name:'Tempest Crown',time:90,ships:3,
+  islands:[
+   {name:'Home Port',x:130,y:390,r:72,home:true},
+   {name:'Anchor Yard',x:390,y:140,r:64,bonusShip:true,note:'+1 ship'},
+   {name:'Gull Haven',x:370,y:625,r:62},
+   {name:'Coral Spire',x:725,y:615,r:62},
+   {name:'Thunder Key',x:1060,y:585,r:64},
+   {name:'Crown Fort',x:1045,y:165,r:76,need:2,fort:true}],
+  reefs:[{x:258,y:240,r:30},{x:215,y:560,r:32},{x:550,y:690,r:34},{x:565,y:120,r:44},{x:620,y:208,r:30},{x:895,y:670,r:34},{x:870,y:105,r:36}],
+  whirl:[{x:665,y:390,r:100}],
+  storms:[{x:465,y:375,ax:30,ay:150,period:20,phase:0,r:76},{x:890,y:430,ax:110,ay:40,period:23,phase:2,r:70}],
+  pirates:[{x:870,y:295,ax:165,ay:45,period:14,phase:1},{x:545,y:515,ax:160,ay:30,period:17,phase:3.5}],
+  brief:['Expert voyage: capture all <b>5 islands</b> in 90 seconds with 3 ships.',
+   '<b>Anchor Yard</b> builds a fourth ship. <b>Crown Fort</b> falls only to 2 ships together.',
+   'Reefs, a whirlpool, two storms and two pirates guard these waters. Plot waypoints and react to warnings.',
+   'Docked ships are safe. Docking at a gold island repairs a ship.']}
+];
+</script></body></html>
