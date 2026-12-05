@@ -274,4 +274,34 @@ const Snd={ac:null,master:null,
 };
 function setMute(m){muted=m;store.set('ic-muted',m?'1':'0');if(Snd.master)Snd.master.gain.value=m?0:.8;
  document.querySelectorAll('.mute').forEach(b=>b.textContent=m?'Sound off':'Sound on')}
+
+// ---------- game setup ----------
+function newGame(i){
+ const L=LEVELS[i];levelIndex=i;
+ G={L,time:L.time,tut:i===0?1:0,tutTarget:null,started:levelIndex>0,tip:null,warning:'',t:0,score:0,over:null,overDelay:0,selected:new Set(),way:[],particles:[],floats:[],nextId:1,hintStep:0,shake:0,
+  islands:L.islands.map((s,k)=>({...s,need:s.need||1,owned:!!s.home,progress:0,flash:0,art:makeIslandArt(s,k+i*10+3)})),
+  ships:[],pirates:L.pirates.map(p=>({...p,x:p.x,y:p.y,vx:1,vy:0})),storms:L.storms.map(s=>({...s,bolt:0})),total:L.islands.length-1};
+ movers(0);
+ G.art=makeHazardArt(L);
+ for(let k=0;k<L.ships;k++)spawnShip(G.islands[0]);
+ buildFleet();updateHud();
+}
+function spawnShip(isle){
+ const idx=G.islands.indexOf(isle),slot=freeSlot(idx,view.portrait?-1.57:-.35,null),p=slotPos(isle,slot);
+ const s={id:G.nextId++,x:p.x,y:p.y,heading:slot,hull:3,reef:null,warn:'',island:idx,dest:null,slot,path:[],alive:true,hurt:0,stormT:0,whirlT:0,repair:0,wake:0};
+ G.ships.push(s);return s;
+}
+const slotPos=(i,a)=>({x:i.x+Math.cos(a)*(i.r+34),y:i.y+Math.sin(a)*(i.r+34)});
+function freeSlot(idx,want,me){
+ const used=G.ships.filter(s=>s!==me&&s.alive&&(s.island===idx||s.dest===idx)).map(s=>s.slot);
+ const isle=G.islands[idx];
+ for(let k=0;k<16;k++){const a=want+(k%2?1:-1)*Math.ceil(k/2)*.65,p=slotPos(isle,a);
+  if(p.x<SEA.x0||p.x>SEA.x1||p.y<SEA.y0||p.y>SEA.y1)continue;
+  // keep ships off the island's name tag (below it on screen, or above near the bottom edge)
+  const tag=view.portrait?0:(isle.y>600?-1.57:1.57);
+  if(k<12&&Math.abs(Math.atan2(Math.sin(a-tag),Math.cos(a-tag)))<.95)continue;
+  if(!used.some(u=>Math.abs(Math.atan2(Math.sin(u-a),Math.cos(u-a)))<.55))return a}
+ return want;
+}
+// add detour points so a leg never cuts across land
 </script></body></html>
