@@ -792,4 +792,27 @@ function drawCourses(){
  }
  G.way.forEach((w,k)=>{const p=P(w.x,w.y);circle(p.x,p.y,13,'#fff');label(String(k+1),p.x,p.y,15,'#06324a')});
 }
+const clouds=[0,1,2,3,4].map(k=>({x:k*.23+.05,y:(k*.43+.08)%1,s:.7+(k%3)*.25}));
+const CLOUD_PASS=[[34,52,'rgba(2,40,70,.08)'],[0,0,'rgba(255,255,255,.2)']],CLOUD_PUFFS=[[-38,6,22],[-10,-6,32],[24,0,27],[48,10,17]];
+function drawSky(){
+ const {w,h}=view;
+ for(const c of clouds){const x=((c.x*(w+300)+clock*9*c.s)%(w+300))-150,y=c.y*h,s=c.s*Math.min(1,Math.max(.55,view.s*1.4));
+  for(const [dx,dy,col] of CLOUD_PASS){ctx.fillStyle=col;ctx.beginPath();
+   for(const [ox,oy,r] of CLOUD_PUFFS){ctx.moveTo(x+dx+(ox+r)*s,y+dy+oy*s);ctx.arc(x+dx+ox*s,y+dy+oy*s,r*s,0,7)}ctx.fill()}}
+ // gulls
+ ctx.strokeStyle='#fff';ctx.lineWidth=2;
+ for(let k=0;k<3;k++){const x=((clock*(26+k*5)+k*377)%(w+200))-100,y=h*(.14+k*.31)+Math.sin(clock*.8+k)*22,f=Math.sin(clock*7+k*2)*4;
+  ctx.beginPath();ctx.moveTo(x-9,y-f);ctx.quadraticCurveTo(x-4,y-5,x,y);ctx.quadraticCurveTo(x+4,y-5,x+9,y-f);ctx.stroke()}
+}
+// decorative scene behind the menus
+let menuScene=null;
+function drawMenuScene(){
+ if(!menuScene)menuScene=[{x:.13,y:.17,r:68,name:'a'},{x:.87,y:.3,r:56,name:'b'},{x:.16,y:.85,r:58,name:'c'},{x:.84,y:.84,r:80,home:true,name:'d'}].map((i,k)=>({...i,art:makeIslandArt(i,k+41)}));
+ const k=Math.max(.5,Math.min(1.2,view.w/1100));
+ for(const i of menuScene){ctx.save();ctx.translate(i.x*view.w,i.y*view.h);ctx.scale(k,k);ctx.drawImage(i.art.c,-i.art.size/2,-i.art.size/2,i.art.size,i.art.size);for(const m of i.art.palms)drawPalm(m.x,m.y,m.s,Math.sin(clock*1.7+m.p));ctx.restore()}
+ const t=clock*.09;
+ for(const [off,ry] of[[0,.43],[3.1,.4]]){const a=t+off,x=view.w/2+Math.cos(a)*view.w*.36,y=view.h/2+Math.sin(a)*view.h*ry;
+  drawShip(x,y,Math.atan2(Math.cos(a)*view.h*ry,-Math.sin(a)*view.w*.36),k,false)}
+}
+function compact(a){let n=0;for(let k=0;k<a.length;k++)if(a[k].life>0)a[n++]=a[k];a.length=n}
 </script></body></html>
