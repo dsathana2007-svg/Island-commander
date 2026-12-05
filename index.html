@@ -452,4 +452,46 @@ function update(dt){
  checkEnd();
 }
 function turn(a,b,k){const d=Math.atan2(Math.sin(b-a),Math.cos(b-a));return a+d*Math.min(1,k)}
+function capture(i){
+ i.owned=true;i.progress=1;i.flash=1.6;
+ const pts=i.fort?1000:500;G.score+=pts;Snd.capture();
+ burst(i.x,i.y,'#ffc83d',40,190);burst(i.x,i.y,'#ff6b57',25,150);burst(i.x,i.y,'#5ee0b5',25,170);
+ float(i.x,i.y-i.r,'+'+pts,'#ffe08a');
+ let msg=i.name+' captured!';
+ if(i.bonusShip){spawnShip(i);msg+=' New ship built';buildFleet()}
+ if(G.tut===3&&G.islands.indexOf(i)===G.tutTarget){G.tut=4;msg='✓ Tutorial complete!'}
+ say(msg);updateHud();
+}
+function checkEnd(){
+ const open=G.islands.filter(i=>!i.owned);
+ if(!open.length){G.over='won';G.overDelay=1.6;return}
+ const n=alive().length,possible=n+open.filter(i=>i.bonusShip).length;
+ let why='';
+ if(!n)why='Your whole fleet has been sunk.';
+ else if(possible<Math.max(...open.map(i=>i.need))){const f=open.reduce((a,i)=>i.need>a.need?i:a);why=`${f.name} needs ${f.need} ships, and you no longer have enough.`}
+ else if(G.time<=0)why='Time ran out before every island was yours.';
+ if(why){G.over='lost';G.why=why;G.overDelay=1.2}
+}
+function finish(){
+ const captured=G.islands.filter(i=>i.owned).length-1;
+ if(G.over==='won'){
+  const tb=Math.ceil(G.time)*10,fl=alive().length*250,hb=alive().reduce((a,s)=>a+s.hull,0)*100;
+  const total=G.score+tb+fl+hb,lost=G.ships.length-alive().length;
+  const stars=1+(lost===0?1:0)+(G.time>=G.L.time*.5?1:0);
+  $('stars').textContent='★'.repeat(stars)+'☆'.repeat(3-stars);
+  $('stars').setAttribute('aria-label',stars+' of 3 stars');
+  $('tally').innerHTML=[['Islands',G.score],['Time bonus',tb],['Surviving ships',fl],['Hull bonus',hb]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')+`<tr class="total"><td>Score</td><td>${total}</td></tr>`;
+  G.score=total;
+  if(total>+(store.get('ic-best'+levelIndex)||0))store.set('ic-best'+levelIndex,total);
+  $('bNext').hidden=levelIndex>=LEVELS.length-1;
+  $('wonTitle').textContent=levelIndex?'Victory!':'Tutorial complete!';
+  $('wonNote').textContent=levelIndex?`${G.L.name} is yours, Commander.`:'Coral Cove complete. You can now select a ship, choose an island and capture it.';
+  Snd.win();show('won');
+ }else{
+  $('lostWhy').textContent=G.why;
+  $('lostScore').textContent=`You captured ${captured} of ${G.total} islands. Score: ${G.score}`;
+  Snd.lose();show('lost');
+ }
+ updateHud();
+}
 </script></body></html>
