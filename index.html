@@ -379,4 +379,32 @@ function worldClick(p,touch){
  if(G.way.length>=4){Snd.bad();say('4 waypoints is the limit. Click an island.');return}
  G.way.push({x:clampX(p.x),y:clampY(p.y)});Snd.waypoint();buildFleet();
 }
+
+// ---------- simulation ----------
+function movers(dt){
+ for(const s of G.storms){const a=G.t*2*Math.PI/s.period+s.phase;
+  s.cx=s.x+Math.cos(a*2)*s.ax;s.cy=s.y+Math.sin(a)*s.ay;
+  s.bolt-=dt;if(s.bolt<-rnd(1.2,3))s.bolt=.18}
+ for(const p of G.pirates){const a=G.t*2*Math.PI/p.period+p.phase;
+  p.px=p.x+Math.cos(a)*p.ax;p.py=p.y+Math.sin(a)*p.ay;p.heading=Math.atan2(Math.cos(a)*p.ay,-Math.sin(a)*p.ax)}
+}
+function damage(s,why){
+ if(!s.alive||s.hurt>0)return false;
+ s.hull--;s.hurt=2;G.shake=.3;Snd.hit();burst(s.x,s.y,'#ffffff',14,90);
+ float(s.x,s.y-20,why+' −1 hull','#ffd2cc');
+ if(s.hull<=0){s.alive=false;G.selected.delete(s.id);if(!G.selected.size)G.way=[];Snd.sink();burst(s.x,s.y,'#7a4a24',26,120);say('Ship '+s.id+' sunk!')}
+ buildFleet();return true;
+}
+// name of the danger a ship at sea is about to meet, or ''
+function threat(s){
+ if(s.island!==null)return'';
+ for(const o of G.storms)if(Math.hypot(s.x-o.cx,s.y-o.cy)<o.r+55)return'Storm';
+ for(const p of G.pirates)if(Math.hypot(s.x-p.px,s.y-p.py)<105)return'Pirates';
+ for(const w of G.L.whirl)if(dist(s,w)<w.r*.9)return'Whirlpool';
+ const t=s.path[0];
+ if(t){const d=dist(s,t)||1;
+  for(const ahead of[0,35,70,105]){const k=Math.min(ahead,d)/d,x=s.x+(t.x-s.x)*k,y=s.y+(t.y-s.y)*k;
+   for(const o of G.L.reefs)if(Math.hypot(x-o.x,y-o.y)<o.r+10)return'Reef'}}
+ return'';
+}
 </script></body></html>
