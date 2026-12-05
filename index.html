@@ -513,4 +513,39 @@ function buildFleet(){
  box.classList.toggle('four',G.ships.length>3);
  $('bUndo').disabled=!G.way.length;$('bClear').disabled=!G.selected.size;
 }
+function updateHud(){
+ if(!G)return;
+ $('sLevel').textContent=levelIndex+1;$('sScore').textContent=G.score;$('sShips').textContent=alive().length;
+ $('sCap').textContent=(G.islands.filter(i=>i.owned).length-1)+'/'+G.total;
+ const t=Math.ceil(G.time);$('sTime').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+ $('timeBox').classList.toggle('low',t<=20);
+  let h='',warn=false;
+ G.tip=null;
+ if(!G.over){
+  if(levelIndex===0){const t=tutorial();G.tip=t.at;h=t.text}
+  else{
+   const w=alive().find(s=>s.warn),f=G.islands.find(i=>i.fort);
+   if(w){warn=true;h=`⚠ Ship ${w.id}: ${w.warn.toLowerCase()} close! Select it to change course.`}
+   else if(G.selected.size)h=G.way.length?`${TAP} an island to sail, or add another waypoint.`:`${TAP} an island to sail, or open water to plot a waypoint.`;
+   else if(f&&!f.owned&&f.here===1)h=`${f.name} needs a second ship.`;
+   else h=`Capture all ${G.total} islands. Docked ships are safe.`;
+  }
+ }else h=G.over==='won'?'Every island is yours!':'The voyage is over.';
+ for(const c of $('fleet').children)c.classList.toggle('guide',G.tut===1&&!G.over);
+ const e=$('hint');e.classList.toggle('warn',warn);if(e.textContent!==h)e.textContent=h;
+}
+// Level 1: three steps, each advanced only by the player's own action
+function tutorial(){
+ if(state==='playing'){
+  if(G.tut===1&&G.selected.size){G.tut=2;say('✓ Ship selected')}
+  else if(G.tut===2&&!G.selected.size)G.tut=1;   // deselected: back to choosing a ship
+ }
+ const open=G.islands.filter(i=>!i.owned);
+ if(G.tut===1)return{text:`Step 1 of 3: Select your ship. ${TAP} a ship at the arrow, or a ship button.`,at:alive()[0]};
+ if(G.tut===2)return{text:`Step 2 of 3: Select your target. ${TAP} ${open[0].name} (or any grey-flag island).`,at:open[0]};
+ if(G.tut===3){const t=G.islands[G.tutTarget];
+  return{text:t.progress>0?`Step 3 of 3: Keep your ship docked while the flag rises: ${Math.round(t.progress*100)}%`:`Step 3 of 3: Capture ${t.name}. Your ship is sailing there now.`,at:t}}
+ return{text:open.length?`✓ Tutorial complete! Now capture ${open[0].name} to win Level 1.`:'✓ Tutorial complete!',at:null};
+}
+
 </script></body></html>
