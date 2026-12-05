@@ -407,4 +407,49 @@ function threat(s){
    for(const o of G.L.reefs)if(Math.hypot(x-o.x,y-o.y)<o.r+10)return'Reef'}}
  return'';
 }
+function update(dt){
+ G.t+=dt;movers(dt);G.shake=Math.max(0,G.shake-dt);
+ if(G.over){G.overDelay-=dt;if(G.overDelay<=0)finish();return}
+ if(G.started)G.time=Math.max(0,G.time-dt);
+ for(const s of alive()){
+  s.hurt=Math.max(0,s.hurt-dt);
+  let slow=1;
+  const atSea=s.island===null;           // docked ships are sheltered
+  const storm=atSea&&G.storms.find(o=>Math.hypot(s.x-o.cx,s.y-o.cy)<o.r);
+  const reef=atSea&&G.L.reefs.find(o=>dist(s,o)<o.r+8);
+  if(storm){slow=.55;s.stormT+=dt;if(s.stormT>1){s.stormT=-.8;damage(s,'Storm')}}else s.stormT=0;
+  // one hit per reef crossing
+  if(reef){slow=Math.min(slow,.6);if(s.reef!==reef&&damage(s,'Reef'))s.reef=reef}else s.reef=null;
+  if(s.path.length){
+   const t=s.path[0],d=dist(s,t),step=SPEED*slow*dt;
+   if(d>.01)s.heading=turn(s.heading,Math.atan2(t.y-s.y,t.x-s.x),dt*7);
+   if(d<=Math.max(step,6)){s.x=t.x;s.y=t.y;s.path.shift();
+    if(!s.path.length){s.island=s.dest;s.dest=null;s.repair=0;burst(s.x,s.y,'#dff8ff',8,50);buildFleet()}}
+   else{s.x+=(t.x-s.x)/d*step;s.y+=(t.y-s.y)/d*step}
+   s.wake-=dt;if(s.wake<=0){s.wake=.06;G.particles.push({x:s.x-Math.cos(s.heading)*20+rnd(-4,4),y:s.y-Math.sin(s.heading)*20+rnd(-4,4),vx:0,vy:0,life:.9,max:.9,c:'#eafcff',size:rnd(3,6),grow:7})}
+  }
+  // whirlpool drags ships round and in
+  for(const w of G.L.whirl){
+   const d=dist(s,w);
+   if(d<w.r&&s.island===null){const k=(1-d/w.r),ux=(w.x-s.x)/(d||1),uy=(w.y-s.y)/(d||1);
+    s.x+=(ux*38-uy*70)*k*dt;s.y+=(uy*38+ux*70)*k*dt;
+    if(d<w.r*.5){s.whirlT+=dt;if(s.whirlT>.5){s.whirlT=-1;damage(s,'Whirlpool')}}}
+  }
+  for(const p of G.pirates)if(s.island===null&&Math.hypot(s.x-p.px,s.y-p.py)<40)damage(s,'Pirates!');
+  if(s.island===null){s.x=clampX(s.x);s.y=clampY(s.y)}
+  const w=s.alive?threat(s):'';
+  if(w!==s.warn){if(w){Snd.warn()}s.warn=w;buildFleet()}
+  // repair at friendly harbour
+  if(s.alive&&s.island!==null&&G.islands[s.island].owned&&s.hull<3){s.repair+=dt;if(s.repair>=2.5){s.repair=0;s.hull++;float(s.x,s.y-20,'Repaired +1','#b9ffe6');buildFleet()}}
+ }
+ G.islands.forEach((i,idx)=>{
+  i.flash=Math.max(0,i.flash-dt);
+  if(i.owned)return;
+  i.here=alive().filter(s=>s.island===idx).length;
+  if(i.here>=i.need){i.progress+=dt/(i.fort?CAPTURE_TIME*1.5:CAPTURE_TIME);if(i.progress>=1)capture(i)}
+  else i.progress=Math.max(0,i.progress-dt*.5);
+ });
+ checkEnd();
+}
+function turn(a,b,k){const d=Math.atan2(Math.sin(b-a),Math.cos(b-a));return a+d*Math.min(1,k)}
 </script></body></html>
