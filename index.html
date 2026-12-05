@@ -87,4 +87,98 @@ tr.total td{border-top:2px solid var(--line);font:400 22px var(--display);color:
 @media (max-height:500px) and (orientation:landscape){#fleet.four{display:flex;gap:3px}#fleet.four .chip{min-height:33px;padding:1px 6px;font-size:11px;line-height:1.1}#fleet.four .chip i{font-size:10px}#fleet.four .chip span span{display:inline}#fleet.four~.cmds{gap:3px}#fleet.four~.cmds button{min-height:28px;font-size:12px}}
 @media (prefers-reduced-motion:reduce){#toast.pop{animation-name:fade}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
 </style>
+<div id="app">
+  <div class="bar" id="hud" hidden>
+    <div class="stats">
+      <div class="stat"><small>Level</small><b id="sLevel">1</b></div>
+      <div class="stat"><small>Score</small><b id="sScore">0</b></div>
+      <div class="stat"><small>Ships</small><b id="sShips">2</b></div>
+      <div class="stat"><small>Captured</small><b id="sCap">0/2</b></div>
+      <div class="stat" id="timeBox"><small>Time</small><b id="sTime">2:00</b></div>
+    </div>
+    <div class="ctrls">
+      <button id="bPause" data-act="pause">Pause</button>
+      <button data-act="restart">Restart</button>
+      <button data-act="mute" class="mute">Sound on</button>
+    </div>
+  </div>
+  <div id="hint" role="status" hidden></div>
+  <div id="stage">
+    <canvas id="sea" aria-label="Island Commander game map"></canvas>
+    <div id="toast" aria-live="polite"></div>
+  </div>
+  <div class="bar" id="dock" hidden>
+    <div id="fleet"></div>
+    <div class="cmds">
+      <button data-act="all">Select all</button>
+      <button data-act="undo" id="bUndo">Undo point</button>
+      <button data-act="clear" id="bClear">Deselect</button>
+    </div>
+  </div>
+
+  <section class="screen menu" id="scr-menu"><div class="card">
+    <h1>ISLAND<span>COMMANDER</span></h1>
+    <p class="sub">Strategy G0080 Core</p>
+    <p class="sub">Chart your course. Dodge the dangers. Raise your flag.</p>
+    <button class="primary" data-act="start">Start Game</button>
+    <button data-act="levels">Select Level</button>
+    <button data-act="help">Instructions</button>
+    <button data-act="mute" class="mute">Sound on</button>
+    <p class="keys sub">Arrow keys move between buttons. Enter chooses.</p>
+  </div></section>
+
+  <section class="screen" id="scr-levels" hidden><div class="card">
+    <h2>Choose your waters</h2>
+    <div class="levels">
+      <button data-act="level" data-level="0">1. Coral Cove<span>Beginner. 3 islands, 2 ships, calm seas.</span><em id="best0"></em></button>
+      <button data-act="level" data-level="1">2. Stormreach<span>Advanced. 5 islands, 2 ships. Reefs, a whirlpool, a storm and a pirate.</span><em id="best1"></em></button>
+      <button data-act="level" data-level="2">3. Tempest Crown<span>Expert. 6 islands, 3 ships. 90 seconds, 2 storms and 2 pirates.</span><em id="best2"></em></button>
+    </div>
+    <button data-act="menu">Back</button>
+  </div></section>
+
+  <section class="screen" id="scr-help" hidden><div class="card">
+    <h2>Instructions</h2>
+    <ul>
+      <li><b>Select:</b> click or tap a ship. Click more ships to group them.</li>
+      <li><b>Sail:</b> click or tap an island to send the selected ships.</li>
+      <li><b>Chart a course:</b> before choosing the island, click open water to add up to 4 waypoints. A red line warns of reefs or the whirlpool.</li>
+      <li><b>Capture:</b> stay docked until the ring fills. Guarded forts need 2 ships at once.</li>
+      <li><b>Hull:</b> each ship has 3 hull points. Docked ships are safe from hazards, and your own islands repair them. A sunk ship is gone.</li>
+      <li><b>Warnings:</b> a red banner and ! marker mean danger is close. Select that ship and give it a new course.</li>
+      <li><b>Win:</b> capture every island before time runs out.</li>
+    </ul>
+    <p class="keys">Keys: 1–4 select ships · A all · Backspace undo waypoint · Esc deselect or pause · P pause · R restart · M sound. Right-click also deselects.</p>
+    <button class="primary" data-act="menu">Back</button>
+  </div></section>
+
+  <section class="screen" id="scr-brief" hidden><div class="card">
+    <h2 id="briefTitle"></h2>
+    <ul id="briefList"></ul>
+    <div class="row"><button class="primary" data-act="sail">Set Sail</button><button data-act="menu">Main Menu</button></div>
+  </div></section>
+
+  <section class="screen" id="scr-pause" hidden><div class="card">
+    <h2>Paused</h2>
+    <button class="primary" data-act="resume">Resume</button>
+    <button data-act="restart">Restart</button>
+    <button data-act="mute" class="mute">Sound on</button>
+    <button data-act="menu">Main Menu</button>
+  </div></section>
+
+  <section class="screen" id="scr-won" hidden><div class="card">
+    <h2 id="wonTitle">Victory!</h2>
+    <p id="wonNote"></p>
+    <div class="stars" id="stars"></div>
+    <table id="tally"></table>
+    <div class="row"><button class="primary" data-act="next" id="bNext">Next Level</button><button data-act="restart">Restart</button><button data-act="menu">Main Menu</button></div>
+  </div></section>
+
+  <section class="screen" id="scr-lost" hidden><div class="card">
+    <h2>Game Over</h2>
+    <p id="lostWhy"></p>
+    <p id="lostScore"></p>
+    <div class="row"><button class="primary" data-act="restart">Restart</button><button data-act="menu">Main Menu</button></div>
+  </div></section>
+</div>
 </body></html>
